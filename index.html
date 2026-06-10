@@ -3,858 +3,637 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>ECG – Impedancia: Por qué importa</title>
+<title>ECG – Impedancia de entrada vs impedancia piel-electrodo</title>
 <style>
-*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
-
-:root {
-  --bg: #0d1117;
-  --surface: #161b22;
-  --surface2: #1c2230;
-  --border: rgba(255,255,255,0.09);
-  --border-hi: rgba(255,255,255,0.18);
-  --green: #2dd4a0;
-  --blue: #60a5fa;
-  --red: #f87171;
-  --amber: #fbbf24;
-  --muted: #8b949e;
-  --text: #e6edf3;
-  --text-dim: #c9d1d9;
-  --r: 8px;
+*{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#0d1117;--s1:#161b22;--s2:#1c2230;--s3:#21262d;
+  --bd:rgba(255,255,255,0.08);--bdh:rgba(255,255,255,0.16);
+  --grn:#2dd4a0;--blu:#60a5fa;--red:#f87171;--amb:#fbbf24;--pur:#a78bfa;
+  --mut:#8b949e;--txt:#e6edf3;--dim:#c9d1d9;
+}
+body{
+  font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;
+  background:var(--bg);color:var(--txt);
+  display:flex;flex-direction:column;height:100vh;overflow:hidden;
 }
 
-body {
-  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
-  background: var(--bg);
-  color: var(--text);
-  height: 100vh;
-  display: grid;
-  grid-template-columns: 340px 1fr;
-  grid-template-rows: 1fr;
-  overflow: hidden;
+/* ── TOP BAR ── */
+.topbar{
+  background:var(--s1);border-bottom:1px solid var(--bd);
+  padding:.6rem 1.25rem;display:flex;align-items:center;gap:1rem;flex-shrink:0;
+}
+.topbar h1{font-size:.9rem;font-weight:700;white-space:nowrap}
+.topbar h1 span{
+  background:linear-gradient(90deg,var(--grn),var(--blu));
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;
+}
+.tabs{display:flex;gap:.3rem;margin-left:auto}
+.tab{
+  padding:.3rem .75rem;font-size:.75rem;font-weight:600;
+  border:1px solid var(--bd);border-radius:6px;
+  background:transparent;color:var(--mut);cursor:pointer;transition:all .15s;
+}
+.tab:hover{border-color:var(--bdh);color:var(--dim)}
+.tab.active{background:rgba(96,165,250,.12);border-color:var(--blu);color:var(--blu)}
+
+/* ── BODY LAYOUT ── */
+.body{display:flex;flex:1;overflow:hidden;min-height:0}
+
+/* ── LEFT PANEL ── */
+.left{
+  width:310px;min-width:310px;background:var(--s1);
+  border-right:1px solid var(--bd);
+  display:flex;flex-direction:column;overflow-y:auto;
 }
 
-/* ── SIDEBAR ── */
-.sidebar {
-  background: var(--surface);
-  border-right: 1px solid var(--border);
-  display: flex;
-  flex-direction: column;
-  overflow-y: auto;
-  overflow-x: hidden;
+/* ── RIGHT PANEL ── */
+.right{flex:1;display:flex;flex-direction:column;overflow:hidden;min-width:0}
+
+/* ── EXPLANATION PANEL (tab 1) ── */
+.exp-panel{padding:1rem 1.25rem;overflow-y:auto;flex:1}
+.exp-panel h2{font-size:.85rem;font-weight:700;margin-bottom:.6rem;color:var(--txt)}
+.exp-panel p{font-size:.78rem;line-height:1.6;color:var(--dim);margin-bottom:.6rem}
+.exp-panel .key{
+  background:var(--s2);border:1px solid var(--bd);border-radius:8px;
+  padding:.65rem .85rem;margin:.5rem 0;font-size:.76rem;color:var(--dim);line-height:1.55;
 }
-
-.sidebar-header {
-  padding: 1.25rem 1.25rem 0.75rem;
-  border-bottom: 1px solid var(--border);
+.exp-panel .key.good{border-left:3px solid var(--grn)}
+.exp-panel .key.bad{border-left:3px solid var(--red)}
+.exp-panel .key.info{border-left:3px solid var(--blu)}
+.exp-panel .key b{color:var(--txt)}
+.fg{color:var(--grn);font-weight:600}
+.fr{color:var(--red);font-weight:600}
+.fb{color:var(--blu);font-weight:600}
+.fa{color:var(--amb);font-weight:600}
+.fp{color:var(--pur);font-weight:600}
+.formula{
+  font-family:'Courier New',monospace;font-size:.78rem;
+  color:var(--grn);background:rgba(45,212,160,.07);
+  border-left:2px solid var(--grn);border-radius:3px;
+  padding:.35rem .6rem;margin:.4rem 0;display:block;
 }
-
-.sidebar-header h1 {
-  font-size: 0.95rem;
-  font-weight: 700;
-  background: linear-gradient(90deg, var(--green), var(--blue));
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
-  margin-bottom: 0.35rem;
+.formula-label{font-size:.66rem;color:var(--mut);margin-top:.1rem;margin-bottom:.3rem}
+.section-head{
+  font-size:.65rem;font-weight:700;color:var(--mut);
+  text-transform:uppercase;letter-spacing:.07em;
+  margin:.9rem 0 .4rem;display:flex;align-items:center;gap:.4rem;
 }
+.section-head::after{content:'';flex:1;height:1px;background:var(--bd)}
 
-.sidebar-header p {
-  font-size: 0.75rem;
-  color: var(--muted);
-  line-height: 1.45;
+/* ── OSCOPE PANEL ── */
+.osc-panel{flex:1;display:flex;flex-direction:column;overflow:hidden;min-height:0}
+
+/* dual scope */
+.dual-scope{
+  display:grid;grid-template-rows:1fr 1fr;
+  flex:1;gap:0;overflow:hidden;min-height:0;
 }
-
-/* ── CIRCUIT DIAGRAM ── */
-.circuit-section {
-  padding: 1rem 1.25rem 0.75rem;
-  border-bottom: 1px solid var(--border);
+.scope-row{
+  position:relative;overflow:hidden;
+  border-bottom:1px solid var(--bd);
 }
-
-.circuit-section h3 {
-  font-size: 0.72rem;
-  font-weight: 600;
-  color: var(--muted);
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
-  margin-bottom: 0.6rem;
+.scope-row:last-child{border-bottom:none}
+canvas.scope{display:block;width:100%;height:100%;position:absolute;top:0;left:0}
+.scope-label{
+  position:absolute;top:6px;left:8px;
+  font-size:.65rem;font-weight:700;
+  background:rgba(0,0,0,.6);padding:2px 6px;border-radius:4px;
+  pointer-events:none;z-index:2;
 }
-
-#circuit-svg {
-  width: 100%;
-  height: auto;
-  display: block;
-}
-
-/* ── CONCEPT CARD ── */
-.concept-card {
-  margin: 0.75rem 1.25rem;
-  background: var(--surface2);
-  border: 1px solid var(--border);
-  border-radius: var(--r);
-  padding: 0.75rem;
-  font-size: 0.78rem;
-  line-height: 1.55;
-  color: var(--text-dim);
-}
-
-.concept-card .formula {
-  font-family: 'Courier New', monospace;
-  font-size: 0.82rem;
-  color: var(--green);
-  background: rgba(45,212,160,0.08);
-  border-radius: 4px;
-  padding: 0.4rem 0.6rem;
-  margin: 0.4rem 0;
-  border-left: 2px solid var(--green);
-}
-
-.concept-card .formula-label {
-  font-size: 0.7rem;
-  color: var(--muted);
-  margin-top: 0.2rem;
-}
-
-.concept-card b { color: var(--text); font-weight: 600; }
-.concept-card .hl-green { color: var(--green); font-weight: 600; }
-.concept-card .hl-red { color: var(--red); font-weight: 600; }
-.concept-card .hl-amber { color: var(--amber); font-weight: 600; }
-.concept-card .hl-blue { color: var(--blue); font-weight: 600; }
-
-/* ── CONTROLS ── */
-.controls-section {
-  padding: 0.75rem 1.25rem;
-  border-bottom: 1px solid var(--border);
-}
-
-.ctrl-group {
-  background: rgba(255,255,255,0.025);
-  border: 1px solid var(--border);
-  border-radius: var(--r);
-  padding: 0.75rem;
-  margin-bottom: 0.6rem;
-}
-
-.ctrl-group:last-child { margin-bottom: 0; }
-
-.ctrl-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-bottom: 0.45rem;
-}
-
-.ctrl-label {
-  font-size: 0.78rem;
-  font-weight: 600;
-  display: flex;
-  align-items: center;
-  gap: 0.4rem;
-}
-
-.ctrl-label .dot {
-  width: 8px; height: 8px;
-  border-radius: 50%;
-  flex-shrink: 0;
-}
-
-.ctrl-value {
-  font-family: monospace;
-  font-size: 0.78rem;
-  color: var(--green);
-  background: rgba(45,212,160,0.1);
-  padding: 2px 6px;
-  border-radius: 4px;
-}
-
-input[type=range] {
-  -webkit-appearance: none;
-  width: 100%;
-  background: transparent;
-  cursor: pointer;
-}
-
-input[type=range]::-webkit-slider-runnable-track {
-  height: 4px;
-  background: rgba(255,255,255,0.12);
-  border-radius: 2px;
-}
-
-input[type=range]::-webkit-slider-thumb {
-  -webkit-appearance: none;
-  width: 14px; height: 14px;
-  border-radius: 50%;
-  background: var(--blue);
-  margin-top: -5px;
-  box-shadow: 0 0 6px rgba(96,165,250,0.5);
-}
-
-.ctrl-sub {
-  font-size: 0.68rem;
-  color: var(--muted);
-  margin-top: 0.3rem;
-}
-
-.warn-tag {
-  display: inline-block;
-  font-size: 0.65rem;
-  padding: 1px 5px;
-  border-radius: 3px;
-  margin-left: 4px;
-  vertical-align: middle;
-}
-
-/* ── SCENARIOS ── */
-.scenarios-section {
-  padding: 0.75rem 1.25rem 1rem;
-}
-
-.scenarios-section h3 {
-  font-size: 0.72rem;
-  font-weight: 600;
-  color: var(--muted);
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
-  margin-bottom: 0.5rem;
-}
-
-.scenario-btn {
-  width: 100%;
-  text-align: left;
-  background: transparent;
-  border: 1px solid var(--border);
-  border-radius: var(--r);
-  padding: 0.6rem 0.75rem;
-  color: var(--text-dim);
-  font-size: 0.78rem;
-  cursor: pointer;
-  margin-bottom: 0.4rem;
-  transition: all 0.18s;
-  display: flex;
-  align-items: flex-start;
-  gap: 0.5rem;
-}
-
-.scenario-btn:hover { border-color: var(--border-hi); background: rgba(255,255,255,0.03); }
-.scenario-btn.active { border-color: var(--blue); background: rgba(96,165,250,0.07); color: var(--text); }
-.scenario-btn .s-icon { font-size: 1rem; flex-shrink: 0; margin-top: 1px; }
-.scenario-btn .s-body { flex: 1; }
-.scenario-btn .s-title { font-weight: 600; margin-bottom: 1px; }
-.scenario-btn .s-desc { font-size: 0.68rem; color: var(--muted); }
-
-/* ── MAIN CONTENT ── */
-.main {
-  display: grid;
-  grid-template-rows: auto 1fr auto;
-  overflow: hidden;
-}
-
-.main-header {
-  padding: 0.85rem 1.5rem 0.7rem;
-  border-bottom: 1px solid var(--border);
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 1rem;
-}
-
-.main-header h2 {
-  font-size: 0.85rem;
-  font-weight: 600;
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-}
-
-.live-dot {
-  width: 7px; height: 7px;
-  border-radius: 50%;
-  background: var(--green);
-  animation: pulse-dot 1.2s ease-in-out infinite;
-}
-
-@keyframes pulse-dot {
-  0%, 100% { opacity: 1; }
-  50% { opacity: 0.3; }
-}
-
-.header-metrics {
-  display: flex;
-  gap: 1rem;
-  font-size: 0.75rem;
-  color: var(--muted);
-}
-
-.metric { display: flex; align-items: center; gap: 0.35rem; }
-.metric span { color: var(--text); font-family: monospace; font-weight: 600; }
-
-/* ── OSCILLOSCOPE ── */
-.oscope-wrap {
-  position: relative;
-  margin: 0.75rem 1.5rem;
-  overflow: hidden;
-  border-radius: 10px;
-  border: 1px solid var(--border);
-  background: rgba(0,0,0,0.55);
-}
-
-#oscilloscope {
-  display: block;
-  width: 100%;
-  height: 100%;
-}
-
-.grid-overlay {
-  position: absolute;
-  inset: 0;
+.scope-grid{
+  position:absolute;inset:0;pointer-events:none;
   background-image:
-    linear-gradient(rgba(255,255,255,0.03) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(255,255,255,0.03) 1px, transparent 1px);
-  background-size: 48px 48px;
-  pointer-events: none;
+    linear-gradient(rgba(255,255,255,.03) 1px,transparent 1px),
+    linear-gradient(90deg,rgba(255,255,255,.03) 1px,transparent 1px);
+  background-size:60px 40px;
+}
+.scope-mid{
+  position:absolute;top:50%;left:0;right:0;
+  height:1px;background:rgba(255,255,255,.07);pointer-events:none;
+}
+.scope-ann{
+  position:absolute;bottom:6px;right:8px;
+  font-size:.62rem;color:var(--mut);pointer-events:none;
 }
 
-.center-line {
-  position: absolute;
-  top: 50%; left: 0; right: 0;
-  height: 1px;
-  background: rgba(255,255,255,0.07);
-  pointer-events: none;
+/* ── CONTROLS BAR ── */
+.ctrl-bar{
+  background:var(--s1);border-top:1px solid var(--bd);
+  padding:.55rem 1rem;display:flex;align-items:center;gap:.75rem;flex-shrink:0;
+  flex-wrap:wrap;
 }
+.ctrl-item{display:flex;flex-direction:column;gap:.2rem;min-width:130px;flex:1}
+.ctrl-item label{font-size:.62rem;font-weight:600;color:var(--mut);display:flex;justify-content:space-between}
+.ctrl-item label span{color:var(--grn);font-family:monospace}
+input[type=range]{-webkit-appearance:none;width:100%;background:transparent;cursor:pointer;height:18px}
+input[type=range]::-webkit-slider-runnable-track{height:3px;background:rgba(255,255,255,.12);border-radius:2px}
+input[type=range]::-webkit-slider-thumb{
+  -webkit-appearance:none;width:13px;height:13px;border-radius:50%;
+  background:var(--blu);margin-top:-5px;cursor:pointer}
+.ctrl-hint{font-size:.6rem;color:var(--mut)}
 
-/* ── CMRR METER ── */
-.bottom-bar {
-  padding: 0.6rem 1.5rem 0.9rem;
-  display: grid;
-  grid-template-columns: 1fr 1fr 1fr 180px;
-  gap: 0.6rem;
-  align-items: center;
+/* ── METRICS ROW ── */
+.metrics{
+  display:flex;gap:.5rem;padding:.5rem 1rem;
+  background:var(--s1);border-top:1px solid var(--bd);flex-shrink:0;
 }
-
-.stat-box {
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: var(--r);
-  padding: 0.5rem 0.75rem;
+.met{
+  flex:1;background:var(--s2);border:1px solid var(--bd);border-radius:7px;
+  padding:.35rem .6rem;
 }
+.met .ml{font-size:.58rem;color:var(--mut);text-transform:uppercase;letter-spacing:.04em}
+.met .mv{font-family:monospace;font-size:.95rem;font-weight:700;margin-top:1px}
+.cmrr-wrap .ml{margin-bottom:.2rem}
+.cbar{height:6px;background:rgba(255,255,255,.07);border-radius:3px;overflow:hidden;margin-bottom:.15rem}
+.cfill{height:100%;border-radius:3px;transition:width .4s,background .4s}
 
-.stat-box .s-label { font-size: 0.65rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.05em; }
-.stat-box .s-val { font-family: monospace; font-size: 1.05rem; font-weight: 700; margin-top: 1px; }
-
-.cmrr-box {
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: var(--r);
-  padding: 0.5rem 0.75rem;
+/* ── LEFT SIDEBAR sections ── */
+.side-sec{padding:.75rem 1rem;border-bottom:1px solid var(--bd)}
+.side-sec h3{font-size:.65rem;font-weight:700;color:var(--mut);text-transform:uppercase;letter-spacing:.06em;margin-bottom:.5rem}
+.scen-btn{
+  width:100%;text-align:left;background:transparent;
+  border:1px solid var(--bd);border-radius:7px;
+  padding:.45rem .6rem;color:var(--dim);font-size:.72rem;
+  cursor:pointer;margin-bottom:.3rem;transition:all .14s;
+  display:flex;align-items:flex-start;gap:.4rem;
 }
+.scen-btn:hover{border-color:var(--bdh);background:rgba(255,255,255,.025)}
+.scen-btn.active{border-color:var(--blu);background:rgba(96,165,250,.08);color:var(--txt)}
+.scen-btn .si{flex-shrink:0;font-size:.9rem;margin-top:1px}
+.scen-btn .st{font-weight:600;margin-bottom:1px}
+.scen-btn .sd{font-size:.62rem;color:var(--mut)}
+.ldot{width:6px;height:6px;border-radius:50%;background:var(--grn);
+  display:inline-block;animation:pd 1.2s ease-in-out infinite;margin-right:4px}
+@keyframes pd{0%,100%{opacity:1}50%{opacity:.2}}
 
-.cmrr-box .s-label { font-size: 0.65rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 0.3rem; }
-
-.cmrr-bar-bg {
-  height: 8px;
-  background: rgba(255,255,255,0.08);
-  border-radius: 4px;
-  overflow: hidden;
-}
-
-.cmrr-bar-fill {
-  height: 100%;
-  border-radius: 4px;
-  transition: width 0.3s ease, background-color 0.3s ease;
-}
-
-.cmrr-value {
-  font-family: monospace;
-  font-size: 0.8rem;
-  font-weight: 700;
-  margin-top: 0.25rem;
-  transition: color 0.3s;
-}
-
-/* ── ANNOTATION OVERLAY ── */
-#annotation {
-  position: absolute;
-  top: 8px; right: 8px;
-  background: rgba(0,0,0,0.75);
-  border: 1px solid var(--border-hi);
-  border-radius: 6px;
-  padding: 0.5rem 0.7rem;
-  font-size: 0.7rem;
-  color: var(--text-dim);
-  max-width: 210px;
-  line-height: 1.5;
-  backdrop-filter: blur(4px);
-  pointer-events: none;
-}
-
-#annotation .ann-title {
-  font-weight: 700;
-  color: var(--text);
-  font-size: 0.72rem;
-  margin-bottom: 0.2rem;
-}
+/* circuit mini */
+#circ-svg{width:100%;height:auto;display:block}
 </style>
 </head>
 <body>
 
-<!-- ══════════════ SIDEBAR ══════════════ -->
-<div class="sidebar">
-  <div class="sidebar-header">
-    <h1>ECG – Impedancia: Por qué importa</h1>
-    <p>Simula el efecto de Z<sub>in</sub> del amplificador y Z<sub>piel</sub> sobre la calidad de la señal cardíaca.</p>
+<!-- TOP BAR -->
+<div class="topbar">
+  <h1>ECG — <span>Impedancia de entrada vs. impedancia piel-electrodo</span></h1>
+  <div class="tabs">
+    <button class="tab active" onclick="showTab('sim')">🔬 Simulación</button>
+    <button class="tab" onclick="showTab('exp')">📖 Explicación</button>
   </div>
+</div>
 
-  <!-- CIRCUIT DIAGRAM -->
-  <div class="circuit-section">
+<div class="body">
+
+<!-- ════ LEFT PANEL ════ -->
+<div class="left">
+
+  <!-- CIRCUIT -->
+  <div class="side-sec">
     <h3>Circuito equivalente</h3>
-    <svg id="circuit-svg" viewBox="0 0 290 130" xmlns="http://www.w3.org/2000/svg" style="overflow:visible">
+    <svg id="circ-svg" viewBox="0 0 290 140" xmlns="http://www.w3.org/2000/svg">
       <defs>
-        <marker id="arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse">
-          <path d="M2 1L8 5L2 9" fill="none" stroke="context-stroke" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+        <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse">
+          <path d="M2 1L8 5L2 9" fill="none" stroke="context-stroke" stroke-width="1.5" stroke-linecap="round"/>
         </marker>
       </defs>
-      <!-- Top path: V_ecg + V_noise -> Zpiel_A -> node A -> Zin -> output -->
-      <!-- Source symbols -->
-      <circle cx="22" cy="35" r="12" fill="none" stroke="#8b949e" stroke-width="1.2"/>
-      <text x="22" y="39" text-anchor="middle" font-size="7" fill="#8b949e">V_src</text>
-      <!-- Zpiel_A resistor top -->
-      <line x1="34" y1="35" x2="58" y2="35" stroke="#8b949e" stroke-width="1.2"/>
-      <rect x="58" y="29" width="32" height="12" rx="2" fill="none" stroke="#f87171" stroke-width="1.4" id="r-zpiel-a"/>
-      <text x="74" y="37" text-anchor="middle" font-size="7" fill="#f87171" font-weight="700">Z_A</text>
-      <line x1="90" y1="35" x2="118" y2="35" stroke="#8b949e" stroke-width="1.2"/>
-      <!-- Node A dot -->
-      <circle cx="118" cy="35" r="2.5" fill="#60a5fa" id="node-a"/>
-
-      <!-- Noise source on both rails (top) -->
-      <text x="22" y="25" text-anchor="middle" font-size="6" fill="#fbbf24">+V_n</text>
-
-      <!-- Bottom path: V_ecg + V_noise -> Zpiel_B -> node B -->
-      <circle cx="22" cy="100" r="12" fill="none" stroke="#8b949e" stroke-width="1.2"/>
-      <text x="22" y="104" text-anchor="middle" font-size="7" fill="#8b949e">V_src</text>
-      <text x="22" y="91" text-anchor="middle" font-size="6" fill="#fbbf24">+V_n</text>
-      <line x1="34" y1="100" x2="58" y2="100" stroke="#8b949e" stroke-width="1.2"/>
-      <rect x="58" y="94" width="32" height="12" rx="2" fill="none" stroke="#f87171" stroke-width="1.4" id="r-zpiel-b"/>
-      <text x="74" y="102" text-anchor="middle" font-size="7" fill="#f87171" font-weight="700">Z_B</text>
-      <line x1="90" y1="100" x2="118" y2="100" stroke="#8b949e" stroke-width="1.2"/>
-      <circle cx="118" cy="100" r="2.5" fill="#60a5fa" id="node-b"/>
-
-      <!-- Zin: vertical resistor between nodes A and B -->
-      <line x1="118" y1="38" x2="118" y2="50" stroke="#8b949e" stroke-width="1"/>
-      <rect x="108" y="50" width="20" height="35" rx="2" fill="none" stroke="#60a5fa" stroke-width="1.4" id="r-zin"/>
-      <text x="118" y="71" text-anchor="middle" font-size="7" fill="#60a5fa" font-weight="700">Z_in</text>
-      <line x1="118" y1="85" x2="118" y2="97" stroke="#8b949e" stroke-width="1"/>
-
-      <!-- INA block -->
-      <rect x="138" y="52" width="50" height="35" rx="4" fill="rgba(45,212,160,0.1)" stroke="#2dd4a0" stroke-width="1.4"/>
-      <text x="163" y="70" text-anchor="middle" font-size="7.5" fill="#2dd4a0" font-weight="700">INA</text>
-      <text x="163" y="80" text-anchor="middle" font-size="6" fill="#2dd4a0">×G</text>
-      <!-- Lines into INA -->
-      <line x1="118" y1="35" x2="138" y2="62" stroke="#8b949e" stroke-width="1" marker-end="url(#arr)"/>
-      <line x1="118" y1="100" x2="138" y2="78" stroke="#8b949e" stroke-width="1" marker-end="url(#arr)"/>
-      <!-- Output -->
-      <line x1="188" y1="69" x2="222" y2="69" stroke="#2dd4a0" stroke-width="1.4" marker-end="url(#arr)"/>
-      <text x="235" y="73" font-size="7.5" fill="#2dd4a0" font-weight="700">V_out</text>
-
-      <!-- Labels -->
-      <text x="74" y="24" text-anchor="middle" font-size="6.5" fill="#f87171">↑ baja = mejor</text>
-      <text x="118" y="124" text-anchor="middle" font-size="6.5" fill="#60a5fa">↑ alta = mejor</text>
-
-      <!-- Voltage divider annotation -->
-      <text x="104" y="50" font-size="6" fill="#fbbf24" text-anchor="end">V_A =</text>
-      <text x="104" y="58" font-size="6" fill="#fbbf24" text-anchor="end">Zin/(Zin+Z_A)</text>
+      <!-- Top rail -->
+      <circle cx="20" cy="32" r="11" fill="none" stroke="#8b949e" stroke-width="1.2"/>
+      <text x="20" y="29" text-anchor="middle" font-size="5.5" fill="#fbbf24">V_ecg</text>
+      <text x="20" y="37" text-anchor="middle" font-size="5.5" fill="#fbbf24">+V_n</text>
+      <line x1="31" y1="32" x2="54" y2="32" stroke="#8b949e" stroke-width="1.2"/>
+      <rect x="54" y="26" width="30" height="12" rx="2" fill="none" stroke="#f87171" stroke-width="1.6" id="svgRA"/>
+      <text x="69" y="35" text-anchor="middle" font-size="7" fill="#f87171" font-weight="700">Z_piel A</text>
+      <line x1="84" y1="32" x2="112" y2="32" stroke="#8b949e" stroke-width="1.2"/>
+      <circle cx="112" cy="32" r="2.5" fill="#60a5fa"/>
+      <!-- Bottom rail -->
+      <circle cx="20" cy="108" r="11" fill="none" stroke="#8b949e" stroke-width="1.2"/>
+      <text x="20" y="105" text-anchor="middle" font-size="5.5" fill="#fbbf24">-V_ecg</text>
+      <text x="20" y="113" text-anchor="middle" font-size="5.5" fill="#fbbf24">+V_n</text>
+      <line x1="31" y1="108" x2="54" y2="108" stroke="#8b949e" stroke-width="1.2"/>
+      <rect x="54" y="102" width="30" height="12" rx="2" fill="none" stroke="#fb7185" stroke-width="1.6" id="svgRB"/>
+      <text x="69" y="111" text-anchor="middle" font-size="7" fill="#fb7185" font-weight="700">Z_piel B</text>
+      <line x1="84" y1="108" x2="112" y2="108" stroke="#8b949e" stroke-width="1.2"/>
+      <circle cx="112" cy="108" r="2.5" fill="#60a5fa"/>
+      <!-- Zin vertical -->
+      <line x1="112" y1="35" x2="112" y2="48" stroke="#8b949e" stroke-width="1"/>
+      <rect x="103" y="48" width="18" height="44" rx="2" fill="none" stroke="#60a5fa" stroke-width="1.6" id="svgRZ"/>
+      <text x="112" y="74" text-anchor="middle" font-size="6.5" fill="#60a5fa" font-weight="700">Z_in</text>
+      <line x1="112" y1="92" x2="112" y2="105" stroke="#8b949e" stroke-width="1"/>
+      <!-- INA -->
+      <rect x="134" y="53" width="46" height="34" rx="4" fill="rgba(45,212,160,.1)" stroke="#2dd4a0" stroke-width="1.4"/>
+      <text x="157" y="72" text-anchor="middle" font-size="8" fill="#2dd4a0" font-weight="700">INA × G</text>
+      <line x1="112" y1="32" x2="134" y2="63" stroke="#8b949e" stroke-width="1" marker-end="url(#ar)"/>
+      <line x1="112" y1="108" x2="134" y2="77" stroke="#8b949e" stroke-width="1" marker-end="url(#ar)"/>
+      <line x1="180" y1="70" x2="210" y2="70" stroke="#2dd4a0" stroke-width="1.5" marker-end="url(#ar)"/>
+      <text x="222" y="74" font-size="7" fill="#2dd4a0" font-weight="700">V_out</text>
+      <!-- annotations -->
+      <text x="69" y="20" text-anchor="middle" font-size="5.5" fill="#f87171">↓ baja = mejor</text>
+      <text x="112" y="130" text-anchor="middle" font-size="5.5" fill="#60a5fa">↑ alta = mejor</text>
+      <!-- Vpp formula hint -->
+      <text x="148" y="108" font-size="5" fill="#8b949e">V_A = V·Zin/(Zin+ZpA)</text>
+      <text x="148" y="118" font-size="5" fill="#8b949e">V_B = V·Zin/(Zin+ZpB)</text>
+      <text x="148" y="128" font-size="5" fill="#2dd4a0">V_out = G·(V_A − V_B)</text>
     </svg>
   </div>
 
-  <!-- CONCEPT CARD -->
-  <div class="concept-card">
-    <b>¿Por qué estas dos impedancias van en sentido opuesto?</b>
+  <!-- SLIDERS -->
+  <div class="side-sec">
+    <h3>Parámetros del sistema</h3>
+    <div style="display:flex;flex-direction:column;gap:.5rem">
 
-    <p style="margin-top:0.4rem">La señal ECG (~1–2 mV) llega a través de dos electrodos que tienen impedancia de piel <span class="hl-red">Z<sub>A</sub></span> y <span class="hl-red">Z<sub>B</sub></span>. El amplificador ve una impedancia de entrada <span class="hl-blue">Z<sub>in</sub></span>.</p>
-
-    <div class="formula">V_A = V_src × Z_in / (Z_in + Z_A)</div>
-    <div class="formula-label">Divisor de tensión: la señal que llega al amplificador</div>
-
-    <p style="margin-top:0.45rem"><span class="hl-blue">Si Z_in ≫ Z_piel</span>: casi toda la señal llega. El ruido de modo común (V_n) aparece casi igual en ambas entradas → el INA lo cancela. <span class="hl-green">✓ ECG limpio.</span></p>
-
-    <p style="margin-top:0.35rem"><span class="hl-red">Si Z_in ≈ Z_piel</span>: se pierde señal útil. Peor aún, si <span class="hl-red">Z_A ≠ Z_B</span>, V_n se divide distinto en cada canal → el INA ya no puede cancelarla. <span class="hl-red">✗ Ruido visible.</span></p>
-
-    <div class="formula">CMRR_efectivo ≈ 20·log₁₀(Z_in / ΔZ_piel)</div>
-    <div class="formula-label">ΔZ_piel = desequilibrio entre electrodos</div>
-
-    <p style="margin-top:0.4rem">La norma <b>IEC 60601-2-47</b> exige <span class="hl-amber">Z_in ≥ 10 MΩ</span>. Los chips INA como AD8232 alcanzan ~100 MΩ—GΩ.</p>
-  </div>
-
-  <!-- CONTROLS -->
-  <div class="controls-section">
-    <div class="ctrl-group" style="border-left:3px solid var(--red);">
-      <div class="ctrl-header">
-        <span class="ctrl-label">
-          <span class="dot" style="background:var(--red)"></span>
-          Impedancia piel A (electrodo +)
-        </span>
-        <span class="ctrl-value" id="valZA">5 kΩ</span>
+      <div class="ctrl-item">
+        <label>Z_piel A (electrodo +) <span id="lZA">5 kΩ</span></label>
+        <input type="range" id="slZA" min="1" max="100" value="5" step="1">
+        <div class="ctrl-hint" id="hZA">Electrodo bien preparado ✓</div>
       </div>
-      <input type="range" id="slA" min="1" max="100" value="5" step="1">
-      <div class="ctrl-sub" id="warnA">Electrodo húmedo/preparado — correcto</div>
-    </div>
 
-    <div class="ctrl-group" style="border-left:3px solid #fb7185;">
-      <div class="ctrl-header">
-        <span class="ctrl-label">
-          <span class="dot" style="background:#fb7185"></span>
-          Impedancia piel B (electrodo −)
-        </span>
-        <span class="ctrl-value" id="valZB">5 kΩ</span>
+      <div class="ctrl-item">
+        <label>Z_piel B (electrodo −) <span id="lZB">5 kΩ</span></label>
+        <input type="range" id="slZB" min="1" max="100" value="5" step="1">
+        <div class="ctrl-hint" id="hZB">Electrodo bien preparado ✓</div>
       </div>
-      <input type="range" id="slB" min="1" max="100" value="5" step="1">
-      <div class="ctrl-sub" id="warnB">Electrodo húmedo/preparado — correcto</div>
-    </div>
 
-    <div class="ctrl-group" style="border-left:3px solid var(--blue);">
-      <div class="ctrl-header">
-        <span class="ctrl-label">
-          <span class="dot" style="background:var(--blue)"></span>
-          Impedancia entrada amplificador (Z_in)
-        </span>
-        <span class="ctrl-value" id="valZin">10 MΩ</span>
+      <div class="ctrl-item">
+        <label>Z_in amplificador <span id="lZin">10 MΩ</span></label>
+        <input type="range" id="slZin" min="1" max="4" value="4" step="0.02">
+        <div class="ctrl-hint" id="hZin">Alta impedancia — cumple IEC 60601 ✓</div>
       </div>
-      <input type="range" id="slZin" min="1" max="4" value="3" step="0.02">
-      <div class="ctrl-sub" id="warnZin">Alta impedancia — cumple IEC 60601</div>
+
     </div>
   </div>
 
   <!-- SCENARIOS -->
-  <div class="scenarios-section">
-    <h3>Escenarios educativos</h3>
-    <button class="scenario-btn active" id="btn0" onclick="loadScenario(0)">
-      <span class="s-icon">✅</span>
-      <span class="s-body">
-        <div class="s-title">Sistema ideal</div>
-        <div class="s-desc">Piel preparada + INA de alta Z. El ruido se cancela casi por completo.</div>
-      </span>
+  <div class="side-sec" style="border-bottom:none">
+    <h3>Escenarios</h3>
+    <button class="scen-btn active" id="sc0" onclick="loadScenario(0)">
+      <span class="si">✅</span>
+      <span><div class="st">Sistema correcto</div><div class="sd">Alta Z_in, baja Z_piel, electrodos iguales</div></span>
     </button>
-    <button class="scenario-btn" id="btn1" onclick="loadScenario(1)">
-      <span class="s-icon">⚠️</span>
-      <span class="s-body">
-        <div class="s-title">Electrodo seco (desequilibrio)</div>
-        <div class="s-desc">Z_A sube a 60 kΩ. El desequilibrio convierte el ruido común en diferencial.</div>
-      </span>
+    <button class="scen-btn" id="sc1" onclick="loadScenario(1)">
+      <span class="si">⚠️</span>
+      <span><div class="st">Electrodo seco (desequilibrio)</div><div class="sd">Z_piel A sube → ruido diferencial</div></span>
     </button>
-    <button class="scenario-btn" id="btn2" onclick="loadScenario(2)">
-      <span class="s-icon">❌</span>
-      <span class="s-body">
-        <div class="s-title">Amplificador de baja Z (error crítico)</div>
-        <div class="s-desc">Z_in = 10 kΩ. El INA deja de ser útil: la señal se pierde en los divisores de voltaje.</div>
-      </span>
+    <button class="scen-btn" id="sc2" onclick="loadScenario(2)">
+      <span class="si">❌</span>
+      <span><div class="st">Z_in baja (diseño incorrecto)</div><div class="sd">Z_in ≈ Z_piel → atenuación severa</div></span>
     </button>
-    <button class="scenario-btn" id="btn3" onclick="loadScenario(3)">
-      <span class="s-icon">🔬</span>
-      <span class="s-body">
-        <div class="s-title">Peor caso posible</div>
-        <div class="s-desc">Baja Z_in + electrodos muy desequilibrados. La señal ECG desaparece en el ruido.</div>
-      </span>
+    <button class="scen-btn" id="sc3" onclick="loadScenario(3)">
+      <span class="si">💀</span>
+      <span><div class="st">Peor caso</div><div class="sd">Z_in baja + electrodos desbalanceados</div></span>
     </button>
-  </div>
-</div>
-
-<!-- ══════════════ MAIN ══════════════ -->
-<div class="main">
-  <div class="main-header">
-    <h2>
-      <span class="live-dot"></span>
-      Osciloscopio — Salida del amplificador diferencial
-    </h2>
-    <div class="header-metrics">
-      <div class="metric">Ganancia: <span>×5</span></div>
-      <div class="metric">Ruido ambiental: <span>1.5 V @ 60 Hz</span></div>
-      <div class="metric">ECG base: <span>~2 mV</span></div>
-    </div>
   </div>
 
-  <div class="oscope-wrap">
-    <canvas id="oscilloscope"></canvas>
-    <div class="grid-overlay"></div>
-    <div class="center-line"></div>
-    <div id="annotation">
-      <div class="ann-title" id="ann-title">Sistema ideal</div>
-      <div id="ann-body">Z_in ≫ Z_piel: el divisor de voltaje no atenúa la señal. El ruido se aplica igual en ambos canales → CMRR alto → señal limpia.</div>
+</div><!-- /left -->
+
+<!-- ════ RIGHT PANEL ════ -->
+<div class="right">
+
+  <!-- EXPLANATION TAB -->
+  <div class="osc-panel" id="tab-exp" style="display:none;overflow-y:auto">
+    <div class="exp-panel">
+
+      <h2>¿Por qué se necesita alta Z_in y baja Z_piel?</h2>
+
+      <p>La señal ECG es <b>extremadamente débil</b>: entre 0.5 y 5 mV. El cuerpo humano está rodeado de ruido electromagnético, principalmente la red eléctrica a <span class="fa">60 Hz y 1–2 V de amplitud</span> — esto es <b>1000 veces más grande</b> que la señal cardíaca. Entender cómo el sistema recupera esa señal requiere entender el circuito equivalente.</p>
+
+      <div class="section-head">1 — El divisor de voltaje: por qué Z_in debe ser alta</div>
+
+      <p>Cada electrodo forma un <b>divisor de voltaje</b> con la impedancia de entrada del amplificador. La fracción de señal que llega al amplificador es:</p>
+
+      <code class="formula">V_amp = V_fuente × Z_in / (Z_in + Z_piel)</code>
+      <div class="formula-label">Cuanto mayor Z_in respecto a Z_piel, menos señal se pierde</div>
+
+      <div class="key good">
+        <b>Si Z_in = 10 MΩ y Z_piel = 10 kΩ:</b><br>
+        Factor = 10000 / (10000 + 10) = <span class="fg">99.9% de la señal llega</span>. Pérdida despreciable.
+      </div>
+      <div class="key bad">
+        <b>Si Z_in = 10 kΩ y Z_piel = 10 kΩ:</b><br>
+        Factor = 10 / (10 + 10) = <span class="fr">50% de la señal se pierde</span> en el divisor. Inaceptable.
+      </div>
+
+      <div class="section-head">2 — El ruido de modo común: el problema del desequilibrio</div>
+
+      <p>El ruido de red (V_n) aparece <b>en ambos electrodos simultáneamente</b> — se llama ruido de <span class="fb">modo común</span>. El amplificador diferencial (INA) cancela lo que es igual en ambas entradas. Pero esto solo funciona si ambos canales ven <i>exactamente el mismo</i> V_n:</p>
+
+      <code class="formula">V_n_residual = V_n × |Z_A − Z_B| / Z_in</code>
+      <div class="formula-label">El ruido que el INA NO puede cancelar depende del desequilibrio entre electrodos</div>
+
+      <div class="key info">
+        <b>Con Z_in = 10 MΩ, Z_A = 60 kΩ, Z_B = 5 kΩ:</b><br>
+        V_n_residual = 1500 mV × 55/10000 = <span class="fb">8.25 mV</span>. Visible pero manejable.<br><br>
+        <b>Con Z_in = 10 kΩ, mismos electrodos:</b><br>
+        V_n_residual = 1500 mV × 55/10 = <span class="fr">8250 mV</span>. La señal ECG desaparece.
+      </div>
+
+      <div class="section-head">3 — Por qué Z_piel debe ser baja</div>
+
+      <p>Si la impedancia del electrodo es alta, ocurren <b>tres problemas simultáneos</b>:</p>
+
+      <div class="key bad">
+        <b>① Atenuación de la señal útil:</b> aunque Z_in sea alta, si Z_piel es muy alta también hay pérdida relativa.
+      </div>
+      <div class="key bad">
+        <b>② Desequilibrio entre electrodos:</b> es casi imposible que dos electrodos de alta impedancia tengan exactamente el mismo valor → el INA no puede cancelar V_n.
+      </div>
+      <div class="key bad">
+        <b>③ Mayor ruido térmico:</b> una resistencia alta genera más ruido de Johnson-Nyquist: <span class="fr">V_ruido = √(4kTRΔf)</span>. A temperatura corporal y 1 kHz de ancho de banda, cada 10 kΩ aporta ~0.4 µV de ruido intrínseco.
+      </div>
+
+      <p>Por eso se limpia y abrona la piel antes de colocar los electrodos: se reduce Z_piel de ~50–100 kΩ (piel seca) a <span class="fg">1–5 kΩ</span> (piel preparada con gel conductor).</p>
+
+      <div class="section-head">4 — CMRR: la métrica que lo resume todo</div>
+
+      <code class="formula">CMRR_efectivo ≈ 20 · log₁₀(Z_in / |Z_A − Z_B|)</code>
+      <div class="formula-label">La relación de rechazo de modo común depende de AMBAS impedancias</div>
+
+      <div class="key info">
+        La norma <b>IEC 60601-2-47</b> exige <span class="fb">Z_in ≥ 10 MΩ</span> y recomienda Z_piel &lt; 10 kΩ antes de adquirir. Los INA modernos (AD8232, INA128) alcanzan <span class="fg">Z_in ~ 100 MΩ – 10 GΩ</span>, lo que hace al sistema robusto incluso con cierto desequilibrio de electrodos.
+      </div>
+
+      <p style="margin-top:.5rem"><b>Resumen:</b> Se necesita Z_in alta para no atenuar la señal y para que cualquier desequilibrio de electrodos importe poco. Se necesita Z_piel baja para minimizar ese desequilibrio, reducir el ruido térmico y asegurar que el divisor de voltaje no distorsione la señal. Ambas condiciones trabajan juntas para garantizar CMRR alto.</p>
+
     </div>
   </div>
 
-  <div class="bottom-bar">
-    <div class="stat-box">
-      <div class="s-label">V_salida pico-pico</div>
-      <div class="s-val" id="vpp" style="color:var(--green)">— mV</div>
+  <!-- SIMULATION TAB -->
+  <div id="tab-sim" style="display:flex;flex-direction:column;flex:1;overflow:hidden;min-height:0">
+
+    <div class="dual-scope">
+      <!-- Top scope: WITHOUT amplifier (raw signal at electrode) -->
+      <div class="scope-row">
+        <div class="scope-grid"></div>
+        <div class="scope-mid"></div>
+        <canvas class="scope" id="cv1"></canvas>
+        <div class="scope-label" id="lbl1" style="color:#fbbf24">📡 Señal en el electrodo (antes del INA) — incluye ruido V_n de 60 Hz</div>
+        <div class="scope-ann" id="ann1">escala: ±1500 mV</div>
+      </div>
+      <!-- Bottom scope: output of INA -->
+      <div class="scope-row">
+        <div class="scope-grid"></div>
+        <div class="scope-mid"></div>
+        <canvas class="scope" id="cv2"></canvas>
+        <div class="scope-label" id="lbl2" style="color:#2dd4a0">💓 Salida del amplificador diferencial (INA) — señal procesada</div>
+        <div class="scope-ann" id="ann2">escala: ±20 mV</div>
+      </div>
     </div>
-    <div class="stat-box">
-      <div class="s-label">Relación señal/ruido</div>
-      <div class="s-val" id="snr" style="color:var(--blue)">— dB</div>
+
+    <!-- METRICS -->
+    <div class="metrics">
+      <div class="met">
+        <div class="ml">V_pico-pico salida</div>
+        <div class="mv" id="mvpp" style="color:var(--grn)">— mV</div>
+      </div>
+      <div class="met">
+        <div class="ml">Señal ECG recuperada</div>
+        <div class="mv" id="mecg" style="color:var(--blu)">— %</div>
+      </div>
+      <div class="met">
+        <div class="ml">Ruido residual (60 Hz)</div>
+        <div class="mv" id="mnoise" style="color:var(--amb)">— mV</div>
+      </div>
+      <div class="met">
+        <div class="ml">SNR</div>
+        <div class="mv" id="msnr" style="color:var(--grn)">— dB</div>
+      </div>
+      <div class="met cmrr-wrap">
+        <div class="ml">CMRR efectivo</div>
+        <div class="cbar"><div class="cfill" id="cmrrf" style="width:0%;background:var(--grn)"></div></div>
+        <div class="mv" id="mcmrr" style="color:var(--grn);font-size:.8rem">— dB</div>
+      </div>
     </div>
-    <div class="stat-box">
-      <div class="s-label">Desequilibrio ΔZ</div>
-      <div class="s-val" id="dz" style="color:var(--amber)">0 kΩ</div>
+
+    <!-- ANN BAR -->
+    <div style="background:var(--s2);border-top:1px solid var(--bd);padding:.4rem 1rem;font-size:.7rem;color:var(--dim);flex-shrink:0">
+      <span style="font-weight:600;color:var(--txt)" id="annTitle">Sistema correcto — </span><span id="annText">Z_in ≫ Z_piel: el divisor de voltaje no atenúa la señal. V_n llega igual a ambas entradas → el INA la cancela casi perfectamente.</span>
     </div>
-    <div class="cmrr-box">
-      <div class="s-label">CMRR efectivo estimado</div>
-      <div class="cmrr-bar-bg"><div class="cmrr-bar-fill" id="cmrr-fill" style="width:90%;background:var(--green)"></div></div>
-      <div class="cmrr-value" id="cmrr-val" style="color:var(--green)">— dB</div>
-    </div>
-  </div>
-</div>
+
+  </div><!-- /tab-sim -->
+
+</div><!-- /right -->
+</div><!-- /body -->
 
 <script>
-// ── DOM refs
-const slA   = document.getElementById('slA');
-const slB   = document.getElementById('slB');
-const slZin = document.getElementById('slZin');
-const canvas = document.getElementById('oscilloscope');
-const ctx    = canvas.getContext('2d');
+// ── CONFIG
+const VNOISE = 1500; // mV, 60 Hz powerline
+const VECG   = 2.0;  // mV peak ECG
+const GAIN   = 5;
+const FS     = 2000; // samples/s
+const DT     = 1/FS;
+const BUFLEN = 5000;
 
-// ── State
+// ── STATE
 let ZA = 5, ZB = 5, Zin = 10000; // kΩ
-const VAMP = 1500; // mV noise amplitude (1.5 V)
-const ECG_AMP = 2.0; // mV
-const GAIN = 5;
-const BUF = 3000;
-const buf = new Float32Array(BUF);
-let wIdx = 0;
-let tSim = 0, lastT = performance.now();
-const DT = 1/2000;
-let minV = 0, maxV = 0, vppSmooth = 0;
-let signalPwr = 0, noisePwr = 0;
-let animId;
+const buf1 = new Float32Array(BUFLEN); // raw electrode A
+const buf2 = new Float32Array(BUFLEN); // INA output
+let widx = 0, tSim = 0, lastT = null;
+let vppSmooth = 0;
 
-// ── Resize canvas
-function resize() {
-  const wrap = canvas.parentElement;
-  canvas.width  = wrap.clientWidth;
-  canvas.height = wrap.clientHeight;
+// ── CANVAS SETUP
+const c1 = document.getElementById('cv1');
+const c2 = document.getElementById('cv2');
+const x1 = c1.getContext('2d');
+const x2 = c2.getContext('2d');
+
+function resizeAll(){
+  [c1, c2].forEach(c => {
+    c.width  = c.parentElement.clientWidth;
+    c.height = c.parentElement.clientHeight;
+  });
 }
-resize();
-window.addEventListener('resize', resize);
+resizeAll();
+window.addEventListener('resize', resizeAll);
 
-// ── ECG waveform (synthetic, realistic PQRST)
-function ecg(t) {
-  let p = t % 1.0;
+// ── ECG WAVEFORM (Gaussian peaks)
+function ecgWave(t){
+  const p = t % 1.0;
   let v = 0;
-  v += 0.22 * Math.exp(-((p-0.18)/0.022)**2);          // P
-  v -= 0.18 * Math.exp(-((p-0.37)/0.009)**2);           // Q
-  v += 1.50 * Math.exp(-((p-0.40)/0.013)**2);           // R
-  v -= 0.32 * Math.exp(-((p-0.43)/0.009)**2);           // S
-  v += 0.40 * Math.exp(-((p-0.60)/0.038)**2);           // T
-  return v; // ~ mV units
+  v += 0.22 * Math.exp(-Math.pow((p-0.18)/0.022, 2));
+  v -= 0.18 * Math.exp(-Math.pow((p-0.37)/0.009, 2));
+  v += 1.50 * Math.exp(-Math.pow((p-0.40)/0.013, 2));
+  v -= 0.32 * Math.exp(-Math.pow((p-0.43)/0.009, 2));
+  v += 0.40 * Math.exp(-Math.pow((p-0.60)/0.038, 2));
+  return v; // units: × VECG
 }
 
-// ── Noise
-function noise(t) {
-  return VAMP * Math.sin(2 * Math.PI * 60 * t); // 60 Hz powerline
-}
+// ── PHYSICS STEP
+function step(){
+  const vN = VNOISE * Math.sin(2*Math.PI*60*tSim);
+  const vE = VECG * ecgWave(tSim);
 
-// ── Main physics: voltage divider model
-function simulate() {
-  const vN = noise(tSim);
-  const vE = ecg(tSim);
-
-  // Each electrode sees: ECG (differential) + noise (common mode)
-  // Using Thevenin: V_at_amp = Vsrc × Zin/(Zin + Zpiel)
+  // Voltage divider at each electrode
   const gA = Zin / (Zin + ZA);
   const gB = Zin / (Zin + ZB);
 
-  const vA = (vE + vN) * gA;
-  const vB = (-vE + vN) * gB;
+  // What the amplifier inputs see
+  const vA = ( vE + vN) * gA;  // positive electrode
+  const vB = (-vE + vN) * gB;  // negative electrode
 
-  // Differential output
-  return (vA - vB) * GAIN;
+  // Raw electrode A (for top scope — shows noise domination)
+  buf1[widx] = vA;
+  // INA differential output
+  buf2[widx] = (vA - vB) * GAIN;
+
+  widx = (widx + 1) % BUFLEN;
 }
 
-// ── CMRR estimate: 20·log(Zin / ΔZ)
-function calcCMRR() {
-  const dZ = Math.abs(ZA - ZB);
-  if (dZ < 0.01) return 120; // perfect balance
-  return Math.max(0, 20 * Math.log10(Zin / dZ));
-}
-
-// ── SNR from rolling buffers
-let sigRms = 0, noiseRms = 0;
-
-// ── Render loop
-function frame(now) {
-  const dt_real = Math.min((now - lastT) / 1000, 0.08);
-  lastT = now;
-
-  const steps = Math.floor(dt_real / DT);
-  for (let i = 0; i < steps; i++) {
-    tSim += DT;
-    const v = simulate();
-    buf[wIdx] = v;
-    wIdx = (wIdx + 1) % BUF;
-    if (v < minV) minV = v;
-    if (v > maxV) maxV = v;
-  }
-
-  // Smooth Vpp
-  const rawVpp = maxV - minV;
-  vppSmooth = vppSmooth * 0.92 + rawVpp * 0.08;
-
-  // SNR: compare ECG-only signal vs residual noise
-  const gA = Zin / (Zin + ZA);
-  const gB = Zin / (Zin + ZB);
-  const sigIdeal = ECG_AMP * (gA + gB) * GAIN;
-  const noiseResidual = VAMP * Math.abs(gA - gB) * GAIN;
-  const snrVal = noiseResidual > 0.001 ? 20 * Math.log10(sigIdeal / noiseResidual) : 60;
-  const cmrrVal = calcCMRR();
-
-  // Update UI every ~4 frames
-  document.getElementById('vpp').textContent  = rawVpp.toFixed(1) + ' mV';
-  document.getElementById('snr').textContent  = Math.min(snrVal, 60).toFixed(1) + ' dB';
-  document.getElementById('dz').textContent   = Math.abs(ZA - ZB).toFixed(0) + ' kΩ';
-
-  // CMRR bar
-  const cmrrPct = Math.min(cmrrVal, 100);
-  const fill = document.getElementById('cmrr-fill');
-  const valEl = document.getElementById('cmrr-val');
-  fill.style.width = cmrrPct + '%';
-  const col = cmrrVal > 60 ? '#2dd4a0' : cmrrVal > 30 ? '#fbbf24' : '#f87171';
-  fill.style.background = col;
-  valEl.style.color = col;
-  valEl.textContent = cmrrVal.toFixed(0) + ' dB';
-
-  // Color Vpp by quality
-  const vppEl = document.getElementById('vpp');
-  vppEl.style.color = snrVal > 20 ? '#2dd4a0' : snrVal > 6 ? '#fbbf24' : '#f87171';
-
-  // Reset for next window
-  minV = 0; maxV = 0;
-
-  // Draw
-  draw();
-  animId = requestAnimationFrame(frame);
-}
-
-function draw() {
-  const W = canvas.width, H = canvas.height;
-  ctx.clearRect(0, 0, W, H);
-
-  const yC = H / 2;
-  // Auto-scale: fit ±15 mV in half-height normally, expand if signal is large
-  const range = Math.max(15, vppSmooth * 0.7);
-  const yScale = H / (2 * range);
-
-  // Draw signal
-  ctx.beginPath();
+// ── DRAW ONE SCOPE
+function drawScope(ctx, buf, range, color){
+  const W = ctx.canvas.width, H = ctx.canvas.height;
+  if(!W || !H) return;
+  ctx.clearRect(0,0,W,H);
+  const yC = H/2, yS = H/(2*range);
+  ctx.strokeStyle = color;
   ctx.lineWidth = 1.8;
-  ctx.lineJoin = 'round';
-  ctx.lineCap = 'round';
-
-  // Determine color based on quality
-  const gA = Zin / (Zin + ZA), gB = Zin / (Zin + ZB);
-  const noiseR = VAMP * Math.abs(gA - gB) * GAIN;
-  const sigI   = ECG_AMP * (gA + gB) * GAIN;
-  const q = sigI / (noiseR + 0.001);
-  const r = q > 5  ? 45  : q > 1 ? 251 : 248;
-  const g = q > 5  ? 212 : q > 1 ? 191 : 113;
-  const b = q > 5  ? 160 : q > 1 : 113;
-  ctx.strokeStyle = q > 5 ? '#2dd4a0' : q > 1 ? '#fbbf24' : '#f87171';
-
-  const nDraw = Math.min(W, BUF);
-  for (let i = 0; i < nDraw; i++) {
-    const idx = (wIdx - nDraw + i + BUF) % BUF;
-    const val = buf[idx];
+  ctx.lineJoin  = 'round';
+  ctx.lineCap   = 'round';
+  ctx.beginPath();
+  const nDraw = Math.min(W*2, BUFLEN);
+  for(let i=0;i<nDraw;i++){
+    const idx = (widx - nDraw + i + BUFLEN) % BUFLEN;
     const x = i * W / nDraw;
-    const y = yC - val * yScale;
-    i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+    const y = yC - buf[idx] * yS;
+    i===0 ? ctx.moveTo(x,y) : ctx.lineTo(x,y);
   }
   ctx.stroke();
-
-  // Scale annotation on left
-  ctx.fillStyle = 'rgba(139,148,158,0.7)';
-  ctx.font = '10px monospace';
-  ctx.fillText(`+${range.toFixed(0)} mV`, 6, 14);
-  ctx.fillText(`−${range.toFixed(0)} mV`, 6, H - 4);
-  ctx.fillText('↑ 1 ciclo cardíaco ≈ 1 s', W/2 - 70, H - 4);
+  // scale labels
+  ctx.fillStyle = 'rgba(139,148,158,0.55)';
+  ctx.font = '9px monospace';
+  ctx.fillText('+'+range.toFixed(0)+' mV', 5, 12);
+  ctx.fillText('\u2212'+range.toFixed(0)+' mV', 5, H-3);
 }
 
-// ── Slider logic
-function logZin(v) {
-  // map [1,4] -> 10^1 to 10^4 kΩ = 10 kΩ to 10 MΩ
-  return Math.pow(10, parseFloat(v));
-}
+// ── METRICS UPDATE
+function updateMetrics(){
+  const gA = Zin/(Zin+ZA), gB = Zin/(Zin+ZB);
+  // ECG recovery: how much of the differential ECG signal survives
+  const ecgRecovery = ((gA + gB) / 2) * 100;
+  // Noise residual after INA cancellation (worst case per half-cycle)
+  const noiseResidual = VNOISE * Math.abs(gA - gB) * GAIN;
+  // Signal at output (ECG peak-to-peak estimate)
+  const ecgOut = VECG * 2 * ((gA + gB)/2) * GAIN;
+  // SNR
+  const snr = noiseResidual > 0.001
+    ? Math.min(60, 20*Math.log10(ecgOut / noiseResidual))
+    : 60;
+  // CMRR effective
+  const dZ = Math.abs(ZA-ZB);
+  const cmrr = dZ < 0.01 ? 120 : Math.max(0, 20*Math.log10(Zin/dZ));
 
-function updateValues() {
-  ZA  = parseFloat(slA.value);
-  ZB  = parseFloat(slB.value);
-  Zin = logZin(slZin.value);
-
-  document.getElementById('valZA').textContent  = ZA  + ' kΩ';
-  document.getElementById('valZB').textContent  = ZB  + ' kΩ';
-  document.getElementById('valZin').textContent = Zin >= 1000 ? (Zin/1000).toFixed(1)+' MΩ' : Math.round(Zin)+' kΩ';
-
-  // Warnings
-  const wA = document.getElementById('warnA');
-  const wB = document.getElementById('warnB');
-  const wZ = document.getElementById('warnZin');
-
-  wA.textContent = ZA < 10 ? 'Electrodo húmedo — correcto ✓'
-                : ZA < 40  ? '⚠ Electrodo seco — gel insuficiente'
-                :             '❌ Electrodo muy seco / mala adhesión';
-  wB.textContent = ZB < 10 ? 'Electrodo húmedo — correcto ✓'
-                : ZB < 40  ? '⚠ Electrodo seco — gel insuficiente'
-                :             '❌ Electrodo muy seco / mala adhesión';
-  wZ.textContent = Zin >= 10000 ? 'Alta impedancia — cumple IEC 60601 ✓'
-                 : Zin >= 1000  ? '⚠ Marginal — riesgo de ruido'
-                 :                '❌ Baja Z_in — inaceptable para ECG';
-
-  // Update circuit SVG highlights
-  const rA = document.getElementById('r-zpiel-a');
-  const rB = document.getElementById('r-zpiel-b');
-  const rI = document.getElementById('r-zin');
-  rA.setAttribute('stroke', ZA > 40 ? '#ef4444' : ZA > 10 ? '#fbbf24' : '#f87171');
-  rB.setAttribute('stroke', ZB > 40 ? '#ef4444' : ZB > 10 ? '#fbbf24' : '#fb7185');
-  rI.setAttribute('stroke', Zin >= 10000 ? '#60a5fa' : Zin >= 1000 ? '#fbbf24' : '#f87171');
-}
-
-slA.addEventListener('input', updateValues);
-slB.addEventListener('input', updateValues);
-slZin.addEventListener('input', updateValues);
-updateValues();
-
-// ── Scenarios
-const scenarios = [
-  {
-    za:5, zb:5, zinLog:4,
-    title:'Sistema ideal',
-    body:'Z_in = 10 MΩ ≫ Z_piel = 5 kΩ. El divisor de voltaje pasa >99.95% de la señal. V_n se aplica igual en ambos canales → el INA la cancela. CMRR ≈ 100+ dB.'
-  },
-  {
-    za:60, zb:5, zinLog:4,
-    title:'Electrodo seco (desequilibrio)',
-    body:'Z_A = 60 kΩ vs Z_B = 5 kΩ. Con Z_in alto el desequilibrio no es tan grave, pero V_n se divide distinto en cada entrada: el residuo de ruido es V_n × (Z_A−Z_B)/Z_in. CMRR cae ~20 dB.'
-  },
-  {
-    za:5, zb:5, zinLog:1,
-    title:'Amplificador de baja Z (error)',
-    body:'Z_in = 10 kΩ ≈ Z_piel. El divisor atenúa la señal a la mitad. Más grave: cualquier desequilibrio entre electrodos genera ruido de modo diferencial inanulable.'
-  },
-  {
-    za:80, zb:10, zinLog:1,
-    title:'Peor caso: baja Z_in + electrodos malos',
-    body:'Ambos efectos combinados: atenuación severa + desequilibrio grande + Z_in baja. V_n residual >> V_ECG. La señal cardíaca es irrecuperable sin reprocesado intenso.'
+  // Smooth vpp from buf2
+  let mn=0, mx=0;
+  for(let i=0;i<BUFLEN;i++){
+    if(buf2[i]<mn) mn=buf2[i];
+    if(buf2[i]>mx) mx=buf2[i];
   }
+  const rawVpp = mx-mn;
+  vppSmooth = vppSmooth*0.92 + rawVpp*0.08;
+
+  // Colors
+  const qColor = snr>25?'#2dd4a0':snr>8?'#fbbf24':'#f87171';
+  const cmrrColor = cmrr>60?'#2dd4a0':cmrr>30?'#fbbf24':'#f87171';
+
+  document.getElementById('mvpp').textContent  = vppSmooth.toFixed(1)+' mV';
+  document.getElementById('mvpp').style.color  = qColor;
+  document.getElementById('mecg').textContent  = ecgRecovery.toFixed(1)+'%';
+  document.getElementById('mecg').style.color  = ecgRecovery>95?'#2dd4a0':ecgRecovery>70?'#fbbf24':'#f87171';
+  document.getElementById('mnoise').textContent = noiseResidual.toFixed(1)+' mV';
+  document.getElementById('mnoise').style.color = noiseResidual<5?'#2dd4a0':noiseResidual<50?'#fbbf24':'#f87171';
+  document.getElementById('msnr').textContent   = snr.toFixed(1)+' dB';
+  document.getElementById('msnr').style.color   = qColor;
+  document.getElementById('cmrrf').style.width  = Math.min(cmrr,100)+'%';
+  document.getElementById('cmrrf').style.background = cmrrColor;
+  document.getElementById('mcmrr').textContent  = (cmrr>119?'>120':cmrr.toFixed(0))+' dB';
+  document.getElementById('mcmrr').style.color  = cmrrColor;
+
+  // Scale for top scope: always show raw electrode (dominated by noise)
+  const rawRange = VNOISE * 1.2;
+  // Scale for bottom scope: auto-scale to show ECG + residual noise
+  const outRange = Math.max(20, vppSmooth * 0.7);
+  document.getElementById('ann1').textContent = 'escala: ±'+rawRange.toFixed(0)+' mV';
+  document.getElementById('ann2').textContent = 'escala: ±'+outRange.toFixed(0)+' mV';
+
+  drawScope(x1, buf1, rawRange, '#fbbf24');
+  drawScope(x2, buf2, outRange, snr>10?'#2dd4a0':snr>3?'#fbbf24':'#f87171');
+}
+
+// ── MAIN LOOP
+function frame(now){
+  if(lastT===null) lastT=now;
+  const dt = Math.min((now-lastT)/1000, 0.08);
+  lastT = now;
+  const steps = Math.max(1, Math.floor(dt/DT));
+  for(let i=0;i<steps;i++){ tSim+=DT; step(); }
+  updateMetrics();
+  requestAnimationFrame(frame);
+}
+
+// ── SLIDER LOGIC
+function readSliders(){
+  ZA  = +document.getElementById('slZA').value;
+  ZB  = +document.getElementById('slZB').value;
+  const lv = +document.getElementById('slZin').value;
+  Zin = Math.pow(10, lv); // 10 kΩ to 10 MΩ
+
+  document.getElementById('lZA').textContent  = ZA+' kΩ';
+  document.getElementById('lZB').textContent  = ZB+' kΩ';
+  document.getElementById('lZin').textContent = Zin>=1000?(Zin/1000).toFixed(1)+' MΩ':Math.round(Zin)+' kΩ';
+
+  document.getElementById('hZA').textContent  = ZA<10?'Electrodo bien preparado ✓':ZA<40?'⚠ Electrodo seco — gel insuficiente':'❌ Piel sin preparar / electrodo suelto';
+  document.getElementById('hZB').textContent  = ZB<10?'Electrodo bien preparado ✓':ZB<40?'⚠ Electrodo seco — gel insuficiente':'❌ Piel sin preparar / electrodo suelto';
+  document.getElementById('hZin').textContent = Zin>=10000?'Alta impedancia — cumple IEC 60601 ✓':Zin>=1000?'⚠ Marginal — riesgo de ruido':'❌ Baja Z_in — diseño incorrecto para ECG';
+
+  // SVG resistor color feedback
+  document.getElementById('svgRA').setAttribute('stroke', ZA>40?'#ef4444':ZA>10?'#fbbf24':'#f87171');
+  document.getElementById('svgRB').setAttribute('stroke', ZB>40?'#ef4444':ZB>10?'#fbbf24':'#fb7185');
+  document.getElementById('svgRZ').setAttribute('stroke', Zin>=10000?'#60a5fa':Zin>=1000?'#fbbf24':'#f87171');
+}
+
+['slZA','slZB','slZin'].forEach(id=>
+  document.getElementById(id).addEventListener('input', readSliders)
+);
+readSliders();
+
+// ── SCENARIOS
+const SCENARIOS = [
+  {za:5, zb:5, zl:4,
+   t:'Sistema correcto — ',
+   d:'Z_in = 10 MΩ ≫ Z_piel = 5 kΩ. El divisor de voltaje pasa >99.9% de la señal. V_n llega casi igual a ambas entradas → el INA la cancela. Señal ECG limpia.'},
+  {za:60, zb:5, zl:4,
+   t:'Electrodo seco — ',
+   d:'Z_A = 60 kΩ vs Z_B = 5 kΩ. Con Z_in alta el desequilibrio importa poco, pero ya hay ruido residual visible en la salida. La pantalla superior muestra que el ruido sigue dominando antes del INA.'},
+  {za:5, zb:5, zl:1,
+   t:'Z_in incorrecta — ',
+   d:'Z_in = 10 kΩ ≈ Z_piel. El divisor atenúa la señal al 50%. Observa en la pantalla inferior: la señal ECG se atenúa pero como los electrodos están equilibrados, el INA cancela V_n. El problema principal es la pérdida de señal.'},
+  {za:80, zb:5, zl:1,
+   t:'Peor caso — ',
+   d:'Z_in baja + desequilibrio grande. Doble falla: la señal se atenúa por el divisor Y el INA no puede cancelar V_n (desequilibrio enorme). En la pantalla inferior el ruido de 60 Hz domina completamente.'}
 ];
 
-function loadScenario(i) {
-  const s = scenarios[i];
-  slA.value   = s.za;
-  slB.value   = s.zb;
-  slZin.value = s.zinLog;
-  updateValues();
-  document.getElementById('ann-title').textContent = s.title;
-  document.getElementById('ann-body').textContent  = s.body;
-  [0,1,2,3].forEach(j => {
-    document.getElementById('btn'+j).classList.toggle('active', j===i);
+function loadScenario(i){
+  const s = SCENARIOS[i];
+  document.getElementById('slZA').value  = s.za;
+  document.getElementById('slZB').value  = s.zb;
+  document.getElementById('slZin').value = s.zl;
+  readSliders();
+  document.getElementById('annTitle').textContent = s.t;
+  document.getElementById('annText').textContent  = s.d;
+  [0,1,2,3].forEach(j=>{
+    document.getElementById('sc'+j).classList.toggle('active', j===i);
   });
 }
 
-// ── Start
+// ── TABS
+function showTab(t){
+  document.getElementById('tab-sim').style.display = t==='sim'?'flex':'none';
+  document.getElementById('tab-exp').style.display = t==='exp'?'flex':'none';
+  document.querySelectorAll('.tab').forEach((el,i)=>{
+    el.classList.toggle('active', (i===0&&t==='sim')||(i===1&&t==='exp'));
+  });
+  if(t==='sim') resizeAll();
+}
+
+// ── START
 requestAnimationFrame(frame);
 </script>
 </body>
